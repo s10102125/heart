@@ -110,4 +110,4 @@ new MutationObserver(refresh).observe($('healthTasks'),{childList:true,subtree:t
 #appScreen #stopRead{display:none}body.tap-reading #appScreen #stopRead{display:flex}
 body.large #appScreen header .access-panel .tool-btn{font-size:23px}
 body.tap-reading #appScreen .access-menu summary{background:#0e6b5c;color:#fff}
-</style></body></html>
+</style><style>#appScreen #elderDashboard>.dash-hero{margin-top:0}#appScreen #elderDashboard>.dash-hero button{font-size:1.15em;min-height:72px}#appScreen #elderDashboard>.dash-hero .voice-options summary{font-size:16px}</style><script>(()=>{const e=document.getElementById('elderDashboard'),v=e.querySelector('.dash-hero');e.prepend(v);v.querySelector('h2').textContent='您想做什麼？';v.querySelector('p').textContent='按下麥克風，說出您想做的事。';v.querySelector('summary').textContent='更換語音語言';const b=document.getElementById('dashVoice');b.addEventListener('click',ev=>{ev.preventDefault();ev.stopImmediatePropagation();document.getElementById('simpleVoice').click()},true);const status=document.getElementById('voiceStatus');if(status)v.append(status);})();</script></body></html>
