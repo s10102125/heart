@@ -57,6 +57,45 @@ service cloud.firestore {
           request.resource.data.createdAt == request.time;
       }
     }
+    match /contactInvites/{code} {
+      allow get: if request.auth != null && (resource.data.familyUid == request.auth.uid || (elderOwner(request.auth.uid) && resource.data.expiresAt > request.time));
+      allow create: if request.auth != null && familyOwner(request.auth.uid) && code.matches('^[A-Z2-9]{10} { allow read, write: if false; }
+  }
+}
+) &&
+        request.resource.data.keys().hasOnly(['familyUid','expiresAt']) && request.resource.data.familyUid == request.auth.uid &&
+        request.resource.data.expiresAt > request.time && request.resource.data.expiresAt <= request.time + duration.value(1,'h');
+      allow delete: if request.auth != null && resource.data.familyUid == request.auth.uid;
+    }
+    match /contactProfiles/{uid} {
+      allow get: if owner(uid) || (request.auth != null && exists(/databases/$(database)/documents/contactLinks/$(request.auth.uid)/members/$(uid)));
+      allow create, update: if familyOwner(uid) && request.resource.data.keys().hasOnly(['name','phone','line']) &&
+        request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60 &&
+        request.resource.data.phone is string && request.resource.data.phone.matches('^[+]?[0-9]{3,15} { allow read, write: if false; }
+  }
+}
+) &&
+        request.resource.data.line is string && request.resource.data.line.size() <= 300;
+      allow delete: if familyOwner(uid);
+    }
+    match /contactLinks/{uid}/members/{familyUid} {
+      function validLink() {
+        let code = request.resource.data.code;
+        let invite = get(/databases/$(database)/documents/contactInvites/$(code));
+        return request.resource.data.keys().hasOnly(['code','star','alias']) &&
+          code is string && code.matches('^[A-Z2-9]{10} { allow read, write: if false; }
+  }
+}
+) &&
+          invite.data.familyUid == familyUid && invite.data.expiresAt > request.time &&
+          request.resource.data.star is bool && request.resource.data.alias is string && request.resource.data.alias.size() <= 60;
+      }
+      allow read: if owner(uid) || owner(familyUid);
+      allow create: if elderOwner(uid) && validLink();
+      allow update: if elderOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['star','alias']) &&
+        request.resource.data.star is bool && request.resource.data.alias is string && request.resource.data.alias.size() <= 60;
+      allow delete: if owner(uid) || owner(familyUid);
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
