@@ -4,7 +4,10 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "qrcode": "^1.5.4",
+    "web-push": "^3.6.7",
+    "firebase-admin": "^13.0.0"
   },
   "engines": {
     "node": ">=20"
