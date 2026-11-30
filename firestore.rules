@@ -57,44 +57,42 @@ service cloud.firestore {
           request.resource.data.createdAt == request.time;
       }
     }
+
     match /contactInvites/{code} {
       allow get: if request.auth != null && (resource.data.familyUid == request.auth.uid || (elderOwner(request.auth.uid) && resource.data.expiresAt > request.time));
-      allow create: if request.auth != null && familyOwner(request.auth.uid) && code.matches('^[A-Z2-9]{10} { allow read, write: if false; }
-  }
-}
-) &&
-        request.resource.data.keys().hasOnly(['familyUid','expiresAt']) && request.resource.data.familyUid == request.auth.uid &&
-        request.resource.data.expiresAt > request.time && request.resource.data.expiresAt <= request.time + duration.value(1,'h');
-      allow delete: if request.auth != null && resource.data.familyUid == request.auth.uid;
+      allow create: if familyOwner(request.auth.uid) && code.matches('^[A-Z2-9]{10}$') && request.resource.data.keys().hasOnly(['familyUid','expiresAt']) && request.resource.data.familyUid == request.auth.uid && request.resource.data.expiresAt > request.time && request.resource.data.expiresAt <= request.time + duration.value(1,'h');
+      allow delete: if owner(resource.data.familyUid);
     }
     match /contactProfiles/{uid} {
-      allow get: if owner(uid) || (request.auth != null && exists(/databases/$(database)/documents/contactLinks/$(request.auth.uid)/members/$(uid)));
-      allow create, update: if familyOwner(uid) && request.resource.data.keys().hasOnly(['name','phone','line']) &&
-        request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60 &&
-        request.resource.data.phone is string && request.resource.data.phone.matches('^[+]?[0-9]{3,15} { allow read, write: if false; }
-  }
-}
-) &&
-        request.resource.data.line is string && request.resource.data.line.size() <= 300;
+      allow get: if owner(uid) || (request.auth != null && exists(/databases/$(database)/documents/familyThreads/$(request.auth.uid + '_' + uid)));
+      allow create, update: if familyOwner(uid) && request.resource.data.keys().hasOnly(['name','phone','line']) && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60 && request.resource.data.phone is string && request.resource.data.phone.matches('^[+]?[0-9]{3,15}$') && request.resource.data.line is string && request.resource.data.line.size() <= 300;
       allow delete: if familyOwner(uid);
     }
-    match /contactLinks/{uid}/members/{familyUid} {
-      function validLink() {
-        let code = request.resource.data.code;
-        let invite = get(/databases/$(database)/documents/contactInvites/$(code));
-        return request.resource.data.keys().hasOnly(['code','star','alias']) &&
-          code is string && code.matches('^[A-Z2-9]{10} { allow read, write: if false; }
-  }
-}
-) &&
-          invite.data.familyUid == familyUid && invite.data.expiresAt > request.time &&
-          request.resource.data.star is bool && request.resource.data.alias is string && request.resource.data.alias.size() <= 60;
+    match /familyThreads/{thread} {
+      function member() { return request.auth != null && request.auth.uid in resource.data.members; }
+      function validThread() {
+        let d = request.resource.data;
+        let invite = get(/databases/$(database)/documents/contactInvites/$(d.code));
+        return elderOwner(request.auth.uid) && d.keys().hasOnly(['elderUid','familyUid','members','code','elderName','star','alias']) &&
+          d.elderUid == request.auth.uid && d.familyUid == invite.data.familyUid && invite.data.expiresAt > request.time &&
+          thread == d.elderUid + '_' + d.familyUid && d.members == [d.elderUid,d.familyUid] &&
+          d.elderName is string && d.elderName.size() <= 60 && d.star is bool && d.alias is string && d.alias.size() <= 60;
       }
-      allow read: if owner(uid) || owner(familyUid);
-      allow create: if elderOwner(uid) && validLink();
-      allow update: if elderOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['star','alias']) &&
-        request.resource.data.star is bool && request.resource.data.alias is string && request.resource.data.alias.size() <= 60;
-      allow delete: if owner(uid) || owner(familyUid);
+      allow read: if member();
+      allow create: if request.auth != null && validThread();
+      allow update: if member() && request.auth.uid == resource.data.elderUid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['star','alias']) && request.resource.data.star is bool && request.resource.data.alias is string && request.resource.data.alias.size() <= 60;
+      allow delete: if member();
+      match /messages/{mid} {
+        function participant() { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/familyThreads/$(thread)).data.members; }
+        allow read: if participant();
+        allow create: if participant() && request.resource.data.keys().hasOnly(['sender','text','audio','mime','createdAt']) &&
+          request.resource.data.sender == request.auth.uid && request.resource.data.createdAt == request.time &&
+          request.resource.data.text is string && request.resource.data.text.size() <= 12000 &&
+          request.resource.data.audio is string && request.resource.data.audio.size() <= 700000 &&
+          request.resource.data.mime in ['','audio/webm','audio/mp4','audio/ogg','audio/wav'] &&
+          (request.resource.data.text.size() > 0 || request.resource.data.audio.size() > 0);
+        allow delete: if participant() && resource.data.sender == request.auth.uid;
+      }
     }
     match /{document=**} { allow read, write: if false; }
   }
