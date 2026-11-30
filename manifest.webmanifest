@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "厝邊・家庭關懷",
+  "short_name": "厝邊",
+  "lang": "zh-TW",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef3f0",
+  "theme_color": "#0e6b5c",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
